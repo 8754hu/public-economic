@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>公共经济学互动课堂 | 纯本地版（无需配置）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #eef2f7 0%, #d9e0e8 100%);
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        /* 登录面板 */
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .login-card {
+            background: white;
+            border-radius: 2rem;
+            padding: 2rem;
+            width: 360px;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.2);
+            animation: fadeInUp 0.3s ease;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        .login-card h2 { color: #1e4663; margin-bottom: 1rem; }
+        .login-card input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 60px;
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+        .login-card button {
+            background: #2c7da0;
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 1rem;
+        }
+        .error-msg { color: #bc6c25; margin-top: 12px; font-size: 0.85rem; }
+        
+        /* 主界面样式 */
+        .header-badge {
+            text-align: center;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        .dashboard {
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            padding: 24px 28px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+        }
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+        }
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 5px 14px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .card h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            border-left: 6px solid #2c7da0;
+            padding-left: 14px;
+            margin-bottom: 1.2rem;
+            color: #1e3b4a;
+        }
+        .full-width { grid-column: span 2; }
+        button {
+            background: #2c7da0;
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 0.9rem;
+        }
+        button.secondary { background: #5e8b7e; }
+        button.danger { background: #bc6c25; }
+        button.outline {
+            background: transparent;
+            border: 1px solid #2c7da0;
+            color: #2c7da0;
+        }
+        .random-pick-area {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1rem;
+        }
+        .selected-students {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            margin: 10px 0;
+        }
+        .selected-student-card {
+            background: #ffe6c7;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #b45309;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .student-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 8px 12px;
+            background: white;
+        }
+        .student-tag {
+            display: inline-block;
+            background: #eef2ff;
+            padding: 5px 12px;
+            border-radius: 32px;
+            margin: 4px 6px;
+            font-size: 0.85rem;
+        }
+        .vote-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            background: #f9f9fb;
+            padding: 8px 12px;
+            border-radius: 40px;
+            flex-wrap: wrap;
+        }
+        .vote-bar {
+            background: #cbd5e1;
+            border-radius: 20px;
+            height: 8px;
+            flex: 1;
+            margin: 0 12px;
+            overflow: hidden;
+        }
+        .vote-fill { background: #2c7da0; height: 100%; width: 0%; border-radius: 20px; }
+        .timer-display {
+            font-size: 2.5rem;
+            font-family: monospace;
+            font-weight: 700;
+            text-align: center;
+            background: #0a2f3f;
+            color: #facc15;
+            padding: 12px;
+            border-radius: 36px;
+            letter-spacing: 4px;
+        }
+        .comment-item {
+            background: #f1f5f9;
+            border-radius: 1rem;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+        .comment-meta {
+            font-size: 0.7rem;
+            color: #4a627a;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .teacher-reply {
+            background: #e6f0fa;
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            border-left: 3px solid #2c7da0;
+        }
+        textarea, input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 20px;
+            border: 1px solid #ccc;
+            font-size: 0.9rem;
+        }
+        .flex-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .number-input { width: 80px; text-align: center; }
+        hr { margin: 16px 0; }
+        @media (max-width: 800px) {
+            .grid-2col { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            .dashboard { padding: 16px; }
+        }
+        .logout-btn {
+            background: none;
+            border: 1px solid #2c7da0;
+            color: #2c7da0;
+            padding: 4px 16px;
+            font-size: 0.8rem;
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2100;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 1.5rem;
+            width: 500px;
+            max-width: 90%;
+            padding: 1.5rem;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.3);
+        }
+        .modal-content h4 { margin-bottom: 1rem; }
+        .modal-content textarea { width: 100%; height: 200px; margin: 10px 0; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header-badge" id="mainHeader" style="display: none;">
+        <h1>🏛️ 公共经济学互动课堂</h1>
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <span id="userDisplay" style="background: #eef2ff; padding: 4px 14px; border-radius: 40px;"></span>
+            <button id="logoutBtn" class="logout-btn">退出登录</button>
+        </div>
+    </div>
+    <div class="dashboard" id="dashboardRoot" style="display: none;">加载互动面板中...</div>
+</div>
+
+<script>
+    // ---------- 纯本地存储版本，无需任何外部配置 ----------
+    // 存储 key
+    const STORAGE = {
+        poll: 'pae_poll',
+        comments: 'pae_comments',
+        roster: 'pae_roster',
+        timer: 'pae_timer'
+    };
+    
+    // 初始化默认数据
+    let studentRoster = ["李明远", "王嘉尔", "陈思琪", "赵子涵", "周若彤", "吴子轩", "林静雅", "郭子豪", "唐艺昕", "徐一鸣"];
+    let currentPoll = { question: "当前财政政策应更侧重？", options: ["减税刺激经济", "增加公共支出", "控制债务风险", "绿色补贴"], votes: [0,0,0,0], totalVotes: 0 };
+    let comments = [];
+    let debateTimer = { running: false, secondsLeft: 120, intervalId: null };
+    
+    // 从 localStorage 加载数据
+    function loadLocalData() {
+        const savedRoster = localStorage.getItem(STORAGE.roster);
+        if(savedRoster) studentRoster = JSON.parse(savedRoster);
+        const savedPoll = localStorage.getItem(STORAGE.poll);
+        if(savedPoll) currentPoll = JSON.parse(savedPoll);
+        const savedComments = localStorage.getItem(STORAGE.comments);
+        if(savedComments) comments = JSON.parse(savedComments);
+        const savedTimer = localStorage.getItem(STORAGE.timer);
+        if(savedTimer) {
+            const t = JSON.parse(savedTimer);
+            debateTimer.secondsLeft = t.secondsLeft;
+            debateTimer.running = false; // 禁止自动运行，避免残留定时器
+        }
+    }
+    
+    function saveAll() {
+        localStorage.setItem(STORAGE.roster, JSON.stringify(studentRoster));
+        localStorage.setItem(STORAGE.poll, JSON.stringify(currentPoll));
+        localStorage.setItem(STORAGE.comments, JSON.stringify(comments));
+        localStorage.setItem(STORAGE.timer, JSON.stringify({ secondsLeft: debateTimer.secondsLeft, running: false }));
+    }
+    
+    // 辅助函数
+    function formatTime(secs) {
+        let mins = Math.floor(secs / 60);
+        let remain = secs % 60;
+        return `${mins.toString().padStart(2,'0')}:${remain.toString().padStart(2,'0')}`;
+    }
+    
+    function escapeHtml(str) {
+        if(!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    // 随机抽取多名不重复学生
+    function pickRandomStudents(count) {
+        if(!studentRoster.length) return [];
+        let n = Math.min(count, studentRoster.length);
+        let shuffled = [...studentRoster];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, n);
+    }
+    
+    // 投票
+    function castVote(optionIndex) {
+        if(!currentUser) { alert("请先登录"); return; }
+        currentPoll.votes[optionIndex]++;
+        currentPoll.totalVotes++;
+        saveAll();
+        renderDashboard();
+    }
+    
+    function resetPoll() {
+        currentPoll.votes = new Array(currentPoll.options.length).fill(0);
+        currentPoll.totalVotes = 0;
+        saveAll();
+        renderDashboard();
+    }
+    
+    function updatePollQuestion(newQuestion, newOptions) {
+        currentPoll.question = newQuestion;
+        currentPoll.options = newOptions;
+        currentPoll.votes = new Array(newOptions.length).fill(0);
+        currentPoll.totalVotes = 0;
+        saveAll();
+        renderDashboard();
+    }
+    
+    function addComment(content) {
+        if(!currentUser) { alert("请先登录"); return; }
+        if(!content.trim()) return;
+        const newComment = {
+            id: Date.now() + Math.random(),
+            studentId: currentUser.studentId,
+            studentName: currentUser.name,
+            content: content.trim(),
+            timestamp: new Date().toLocaleString(),
+            teacherReply: null
+        };
+        comments.unshift(newComment);
+        saveAll();
+        renderDashboard();
+    }
+    
+    function replyToComment(commentId, replyText) {
+        const comment = comments.find(c => c.id == commentId);
+        if(comment && replyText.trim()) {
+            comment.teacherReply = replyText.trim();
+            saveAll();
+            renderDashboard();
+        }
+    }
+    
+    function deleteComment(commentId) {
+        comments = comments.filter(c => c.id != commentId);
+        saveAll();
+        renderDashboard();
+    }
+    
+    function addStudent(name) {
+        if(name && !studentRoster.includes(name.trim())) {
+            studentRoster.push(name.trim());
+            saveAll();
+            renderDashboard();
+        }
+    }
+    
+    function removeStudent(name) {
+        studentRoster = studentRoster.filter(s => s !== name);
+        saveAll();
+        renderDashboard();
+    }
+    
+    function importStudents(namesArray) {
+        if(!namesArray || namesArray.length === 0) return;
+        const newNames = namesArray.map(n => n.trim()).filter(n => n && !studentRoster.includes(n));
+        if(newNames.length === 0) {
+            alert("没有需要添加的新学生（所有姓名已存在）");
+            return;
+        }
+        studentRoster.push(...newNames);
+        saveAll();
+        alert(`成功添加 ${newNames.length} 名学生！`);
+        renderDashboard();
+    }
+    
+    // 计时器逻辑（本地倒计时）
+    function stopTimer() {
+        if(debateTimer.intervalId) {
+            clearInterval(debateTimer.intervalId);
+            debateTimer.intervalId = null;
+        }
+        debateTimer.running = false;
+        saveAll();
+    }
+    
+    function startTimer() {
+        if(debateTimer.running) return;
+        if(debateTimer.secondsLeft <= 0) return;
+        debateTimer.running = true;
+        if(debateTimer.intervalId) clearInterval(debateTimer.intervalId);
+        debateTimer.intervalId = setInterval(() => {
+            if(debateTimer.running && debateTimer.secondsLeft > 0) {
+                debateTimer.secondsLeft--;
+                saveAll();
+                renderDashboard(); // 刷新显示
+                if(debateTimer.secondsLeft === 0) {
+                    stopTimer();
+                    renderDashboard();
+                }
+            } else if(debateTimer.secondsLeft <= 0) {
+                stopTimer();
+            }
+        }, 1000);
+        saveAll();
+        renderDashboard();
+    }
+    
+    function pauseTimer() {
+        stopTimer();
+        renderDashboard();
+    }
+    
+    function setTimerSeconds(secs) {
+        stopTimer();
+        debateTimer.secondsLeft = secs;
+        saveAll();
+        renderDashboard();
+    }
+    
+    // 全局用户状态
+    let currentUser = null;
+    let currentRole = 'student';
+    let teacherAuthenticated = false;
+    
+    const dashboardRoot = document.getElementById('dashboardRoot');
+    const mainHeader = document.getElementById('mainHeader');
+    const userDisplaySpan = document.getElementById('userDisplay');
+    
+    // 渲染视图
+    function renderDashboard() {
+        if(currentRole === 'teacher' && teacherAuthenticated) {
+            dashboardRoot.innerHTML = renderTeacherView();
+            bindTeacherEvents();
+        } else if(currentUser && currentRole === 'student') {
+            dashboardRoot.innerHTML = renderStudentView();
+            bindStudentEvents();
+        } else {
+            dashboardRoot.innerHTML = '<div style="text-align:center;">加载中...</div>';
+        }
+    }
+    
+    function renderTeacherView() {
+        return `
+            <div class="grid-2col">
+                <div class="card">
+                    <h3>🎲 随机选人 · 课堂提问</h3>
+                    <div class="random-pick-area">
+                        <div class="flex-row" style="justify-content: center;">
+                            <span>抽取人数：</span>
+                            <input type="number" id="pickCountInput" class="number-input" min="1" max="${studentRoster.length || 1}" value="1" step="1" style="width:80px;">
+                            <button id="pickMultipleBtn" class="secondary">✨ 随机抽取</button>
+                        </div>
+                        <div id="randomDisplayArea" class="selected-students">
+                            <div class="selected-student-card">点击按钮抽取</div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="flex-row" style="justify-content:space-between;">
+                        <h4>📋 学生花名册 (${studentRoster.length})</h4>
+                        <button id="batchImportBtn" class="outline" style="padding:4px 12px;">📂 批量导入</button>
+                    </div>
+                    <div class="student-list" id="teacherRosterList">
+                        ${studentRoster.map(name => `<span class="student-tag">${escapeHtml(name)} <button class="outline" style="margin-left:5px; padding:2px 8px;" data-name="${escapeHtml(name)}" id="removeStudent_${escapeHtml(name)}">✖</button></span>`).join('')}
+                    </div>
+                    <div class="flex-row" style="margin-top:12px;">
+                        <input type="text" id="newStudentName" placeholder="单个添加学生姓名" style="flex:1;">
+                        <button id="addStudentBtn">➕ 添加</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🗳️ 议题投票 (教师看板)</h3>
+                    <div><strong>📢 ${escapeHtml(currentPoll.question)}</strong></div>
+                    <div style="margin: 12px 0;">
+                        ${currentPoll.options.map((opt, idx) => {
+                            const votes = currentPoll.votes[idx] || 0;
+                            const percent = currentPoll.totalVotes === 0 ? 0 : ((votes / currentPoll.totalVotes)*100).toFixed(1);
+                            return `<div class="vote-option">
+                                <span style="min-width:100px;">${escapeHtml(opt)}</span>
+                                <div class="vote-bar"><div class="vote-fill" style="width: ${percent}%;"></div></div>
+                                <span>${votes}票 (${percent}%)</span>
+                            </div>`;
+                        }).join('')}
+                        <div>总票数: ${currentPoll.totalVotes}</div>
+                    </div>
+                    <div class="flex-row">
+                        <button id="resetPollBtn" class="danger">重置投票</button>
+                        <button id="editPollBtn" class="outline">修改议题</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>⏱️ 辩论计时器</h3>
+                    <div class="timer-display">${formatTime(debateTimer.secondsLeft)}</div>
+                    <div class="flex-row" style="justify-content:center; margin-top:16px;">
+                        <button id="timerStartBtn" ${debateTimer.running ? 'disabled' : ''}>▶ 开始</button>
+                        <button id="timerPauseBtn" ${!debateTimer.running ? 'disabled' : ''}>⏸️ 暂停</button>
+                        <button id="timerResetBtn" class="secondary">🔄 重置2分钟</button>
+                        <select id="presetTimeSelect">
+                            <option value="60">1分钟</option>
+                            <option value="120" selected>2分钟</option>
+                            <option value="180">3分钟</option>
+                        </select>
+                        <button id="setTimeBtn">设置</button>
+                    </div>
+                </div>
+                <div class="card full-width">
+                    <h3>💬 问答区 · 教师答疑</h3>
+                    <div id="commentsAreaTeacher">
+                        ${renderCommentsList(true)}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function renderStudentView() {
+        const randomStudent = pickRandomStudents(1)[0] || "暂无学生";
+        return `
+            <div class="grid-2col">
+                <div class="card">
+                    <h3>🎲 随机选人 (抽问预览)</h3>
+                    <div class="random-pick-area">
+                        <div class="selected-student-card" id="studentRandomDisplay">${randomStudent}</div>
+                        <button id="studentRefreshPickBtn">🎯 再抽一次</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🗳️ 课堂投票</h3>
+                    <div><strong>${escapeHtml(currentPoll.question)}</strong></div>
+                    ${currentPoll.options.map((opt, idx) => `
+                        <div class="vote-option" style="justify-content: space-between;">
+                            <span>${escapeHtml(opt)}</span>
+                            <button class="outline" data-vote-index="${idx}" id="voteBtn_${idx}">投票</button>
+                        </div>
+                    `).join('')}
+                    <div style="margin-top:12px;"><small>当前总票数: ${currentPoll.totalVotes}</small></div>
+                </div>
+                <div class="card">
+                    <h3>⏱️ 辩论计时</h3>
+                    <div class="timer-display">${formatTime(debateTimer.secondsLeft)}</div>
+                    <div style="text-align:center;"><span class="badge">${debateTimer.running ? '⏳ 计时进行中' : '⏸️ 等待开始'}</span></div>
+                </div>
+                <div class="card full-width">
+                    <h3>📝 课程留言 & 提问</h3>
+                    <div style="margin-bottom: 16px;">
+                        <textarea id="studentCommentContent" rows="2" placeholder="写下你的经济学问题或课程反馈... (将显示你的真实姓名)"></textarea>
+                        <button id="submitCommentBtn" style="margin-top:8px;">💬 提交评论/提问</button>
+                    </div>
+                    <div id="commentsAreaStudent">
+                        ${renderCommentsList(false)}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    function renderCommentsList(isTeacher) {
+        if(comments.length === 0) return '<div style="padding:16px; text-align:center;">✨ 暂无评论，来发表第一条课程反馈吧～</div>';
+        return comments.map(com => `
+            <div class="comment-item" data-id="${com.id}">
+                <div class="comment-meta">
+                    <span>👤 ${escapeHtml(com.studentName)} (${escapeHtml(com.studentId)}) · ${com.timestamp}</span>
+                    ${isTeacher ? `<button class="outline del-comment" data-id="${com.id}" style="padding:2px 12px;">删除</button>` : ''}
+                </div>
+                <div class="comment-text">💬 ${escapeHtml(com.content)}</div>
+                ${com.teacherReply ? `<div class="teacher-reply">👩‍🏫 教师回复: ${escapeHtml(com.teacherReply)}</div>` : ''}
+                ${isTeacher && !com.teacherReply ? `
+                    <div style="margin-top:8px;">
+                        <textarea id="replyText_${com.id}" rows="1" placeholder="输入答疑回复..." style="width:70%; display:inline-block;"></textarea>
+                        <button class="replyBtn" data-id="${com.id}" style="margin-left:8px;">回复</button>
+                    </div>
+                ` : ''}
+                ${!isTeacher && !com.teacherReply ? `<div style="font-size:0.7rem; color:#758694;">⏳ 等待老师答疑...</div>` : ''}
+            </div>
+        `).join('');
+    }
+    
+    function bindTeacherEvents() {
+        const pickBtn = document.getElementById('pickMultipleBtn');
+        const countInput = document.getElementById('pickCountInput');
+        const displayArea = document.getElementById('randomDisplayArea');
+        const updatePickDisplay = () => {
+            let count = parseInt(countInput.value);
+            if(isNaN(count)) count = 1;
+            if(count < 1) count = 1;
+            if(count > studentRoster.length) count = studentRoster.length;
+            const picked = pickRandomStudents(count);
+            if(displayArea) {
+                if(picked.length === 0) {
+                    displayArea.innerHTML = '<div class="selected-student-card">暂无学生</div>';
+                } else {
+                    displayArea.innerHTML = picked.map(name => `<div class="selected-student-card">${escapeHtml(name)}</div>`).join('');
+                }
+            }
+        };
+        if(pickBtn) pickBtn.addEventListener('click', updatePickDisplay);
+        if(countInput) countInput.max = studentRoster.length || 1;
+        
+        document.getElementById('addStudentBtn')?.addEventListener('click', () => {
+            const input = document.getElementById('newStudentName');
+            if(input.value.trim()) addStudent(input.value.trim());
+            input.value = '';
+        });
+        document.getElementById('batchImportBtn')?.addEventListener('click', showBatchImportModal);
+        
+        studentRoster.forEach(name => {
+            const btn = document.getElementById(`removeStudent_${name}`);
+            if(btn) btn.addEventListener('click', () => removeStudent(name));
+        });
+        
+        document.getElementById('resetPollBtn')?.addEventListener('click', resetPoll);
+        document.getElementById('editPollBtn')?.addEventListener('click', () => {
+            let newQ = prompt("输入新的投票议题:", currentPoll.question);
+            let optsRaw = prompt("输入选项(英文逗号分隔):", currentPoll.options.join(","));
+            if(newQ && optsRaw) {
+                let optsArr = optsRaw.split(',').map(s=>s.trim()).filter(s=>s);
+                if(optsArr.length) updatePollQuestion(newQ, optsArr);
+            }
+        });
+        
+        document.getElementById('timerStartBtn')?.addEventListener('click', startTimer);
+        document.getElementById('timerPauseBtn')?.addEventListener('click', pauseTimer);
+        document.getElementById('timerResetBtn')?.addEventListener('click', () => setTimerSeconds(120));
+        document.getElementById('setTimeBtn')?.addEventListener('click', () => {
+            const select = document.getElementById('presetTimeSelect');
+            const val = parseInt(select.value);
+            setTimerSeconds(val);
+        });
+        
+        document.querySelectorAll('.replyBtn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = btn.getAttribute('data-id');
+                const textarea = document.getElementById(`replyText_${id}`);
+                if(textarea && textarea.value.trim()) replyToComment(parseInt(id), textarea.value);
+            });
+        });
+        document.querySelectorAll('.del-comment').forEach(btn => {
+            btn.addEventListener('click', () => deleteComment(parseInt(btn.getAttribute('data-id'))));
+        });
+    }
+    
+    function bindStudentEvents() {
+        document.getElementById('studentRefreshPickBtn')?.addEventListener('click', () => {
+            const newPick = pickRandomStudents(1)[0] || "暂无学生";
+            const disp = document.getElementById('studentRandomDisplay');
+            if(disp) disp.innerText = newPick;
+        });
+        currentPoll.options.forEach((_, idx) => {
+            const btn = document.getElementById(`voteBtn_${idx}`);
+            if(btn) btn.addEventListener('click', () => castVote(idx));
+        });
+        document.getElementById('submitCommentBtn')?.addEventListener('click', () => {
+            const contentInput = document.getElementById('studentCommentContent');
+            if(contentInput.value.trim()) {
+                addComment(contentInput.value);
+                contentInput.value = '';
+            } else alert("请输入评论内容");
+        });
+    }
+    
+    function showBatchImportModal() {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-content">
+                <h4>📄 批量导入学生名单</h4>
+                <p style="font-size:0.8rem; color:#555;">支持从 Word/PDF 复制姓名，每行一个姓名。<br>也可上传 .txt 或 .csv 文件。</p>
+                <textarea id="batchNamesText" placeholder="张三&#10;李四&#10;王五" rows="6"></textarea>
+                <div class="flex-row" style="justify-content:space-between;">
+                    <label style="background:#eef2ff; padding:6px 12px; border-radius:30px; cursor:pointer;">📂 上传文件
+                        <input type="file" id="batchFileInput" accept=".txt,.csv" style="display:none;">
+                    </label>
+                    <div class="modal-buttons">
+                        <button id="cancelBatchBtn" class="outline">取消</button>
+                        <button id="confirmBatchBtn">确认导入</button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        
+        const fileInput = modal.querySelector('#batchFileInput');
+        const textarea = modal.querySelector('#batchNamesText');
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                const content = evt.target.result;
+                const lines = content.split(/\r?\n/).filter(line => line.trim().length > 0);
+                textarea.value = lines.join('\n');
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+        
+        modal.querySelector('#confirmBatchBtn').onclick = () => {
+            const raw = textarea.value;
+            const lines = raw.split(/\r?\n/).filter(line => line.trim().length > 0);
+            if(lines.length === 0) {
+                alert("请至少输入一个学生姓名");
+                return;
+            }
+            importStudents(lines);
+            document.body.removeChild(modal);
+        };
+        modal.querySelector('#cancelBatchBtn').onclick = () => {
+            document.body.removeChild(modal);
+        };
+    }
+    
+    // 登录界面
+    function showLoginModal() {
+        const modal = document.createElement('div');
+        modal.className = 'login-overlay';
+        modal.id = 'loginModal';
+        modal.innerHTML = `
+            <div class="login-card">
+                <h2>🔐 身份验证</h2>
+                <p style="margin-bottom: 1rem; color: #4a627a;">请填写学号和姓名以参与课堂互动</p>
+                <input type="text" id="studentIdInput" placeholder="学号 (例如 20240001)" autocomplete="off">
+                <input type="text" id="studentNameInput" placeholder="真实姓名">
+                <button id="loginSubmitBtn">进入课堂</button>
+                <div id="loginError" class="error-msg"></div>
+                <div style="margin-top: 1rem; font-size:0.75rem; color:gray;">教师请点击下方「教师入口」按钮</div>
+                <button id="teacherPortalBtn" class="outline" style="margin-top: 8px; background: transparent;">👩‍🏫 教师入口</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById('loginSubmitBtn').addEventListener('click', () => {
+            const studentId = document.getElementById('studentIdInput').value.trim();
+            const name = document.getElementById('studentNameInput').value.trim();
+            if(!studentId || !name) {
+                document.getElementById('loginError').innerText = '请完整填写学号和姓名';
+                return;
+            }
+            if(studentId.length >= 3 && name.length >= 1) {
+                currentUser = { studentId, name };
+                localStorage.setItem('pae_user', JSON.stringify(currentUser));
+                document.body.removeChild(modal);
+                showMainApp();
+            } else {
+                document.getElementById('loginError').innerText = '学号或姓名格式无效';
+            }
+        });
+        document.getElementById('teacherPortalBtn').addEventListener('click', () => {
+            let pwd = prompt('🔐 教师入口，请输入管理员密码：');
+            if(pwd === 'pubeco2026') {
+                currentRole = 'teacher';
+                teacherAuthenticated = true;
+                currentUser = { studentId: 'teacher', name: '经济学教授' };
+                localStorage.setItem('pae_user', JSON.stringify(currentUser));
+                document.body.removeChild(modal);
+                showMainApp();
+            } else {
+                alert('密码错误，仍为学生模式');
+                document.getElementById('loginError').innerText = '教师密码错误';
+            }
+        });
+    }
+    
+    function showMainApp() {
+        if(currentUser) {
+            if(currentRole === 'teacher') {
+                userDisplaySpan.innerText = `👩‍🏫 ${escapeHtml(currentUser.name)} (教师)`;
+            } else {
+                userDisplaySpan.innerText = `👤 ${escapeHtml(currentUser.name)} (${escapeHtml(currentUser.studentId)})`;
+            }
+            mainHeader.style.display = 'flex';
+            dashboardRoot.style.display = 'block';
+            renderDashboard();
+        }
+    }
+    
+    function logout() {
+        if(debateTimer.intervalId) clearInterval(debateTimer.intervalId);
+        currentUser = null;
+        currentRole = 'student';
+        teacherAuthenticated = false;
+        localStorage.removeItem('pae_user');
+        dashboardRoot.style.display = 'none';
+        mainHeader.style.display = 'none';
+        showLoginModal();
+    }
+    
+    function init() {
+        loadLocalData();
+        const savedUser = localStorage.getItem('pae_user');
+        if(savedUser) {
+            try {
+                const user = JSON.parse(savedUser);
+                if(user.studentId === 'teacher' && user.name) {
+                    currentRole = 'teacher';
+                    teacherAuthenticated = true;
+                    currentUser = user;
+                    showMainApp();
+                } else if(user.studentId && user.name) {
+                    currentUser = user;
+                    showMainApp();
+                } else {
+                    showLoginModal();
+                }
+            } catch(e) { showLoginModal(); }
+        } else {
+            showLoginModal();
+        }
+        document.getElementById('logoutBtn')?.addEventListener('click', logout);
+    }
+    
+    init();
+</script>
+</body>
+</html>
